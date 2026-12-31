@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Princess Tracking • ตรวจสอบพัสดุ (Demo Mode)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt & Mali -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            prompt: ['Prompt', 'sans-serif'],
+            mali: ['Mali', 'cursive', 'sans-serif'],
+          },
+          colors: {
+            pastelPink: '#FCEBF3',
+            pastelLilac: '#EADCF8',
+            pastelLavender: '#D8BFF8',
+            royalPlum: '#5E3B76',
+            berryPink: '#D95B96',
+            softGold: '#F5C469',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* พื้นหลังไล่เฉดสีชมพู-ม่วงพาสเทลแบบ Dreamy Cloud */
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(155deg, #F7EBF8 0%, #EADCF8 45%, #FCEBF3 100%);
+      background-attachment: fixed;
+      color: #6B4785;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ไล่เฉดสีตัวหนังสือละมุนๆ ทั่วทั้งเว็บ (อ่านง่าย สบายตา) */
+    h1, h2, h3 {
+      background: linear-gradient(90deg, #C85A98 0%, #8E5EC4 52%, #6288D8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+    }
+    p, label, li,
+    .nav-desktop-btn, .nav-mobile-btn,
+    .carrier-chip, #res-id, #res-recipient, #res-eta,
+    #map-origin-label, #map-dest-label,
+    #mascot-text {
+      background: linear-gradient(90deg, #B5548F 0%, #7F53AE 55%, #5C7DC4 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    /* ป้องกันไม่ให้สีพื้นหลัง/ตัวหนังสือบนปุ่มเข้มหรือช่องกรอกหายไป */
+    input, select, textarea,
+    #toast-text, #mascot-badge {
+      background: none;
+      -webkit-background-clip: border-box;
+      background-clip: border-box;
+      color: #5E3B76;
+    }
+    #toast-text {
+      color: #FFFFFF;
+    }
+    #mascot-badge {
+      color: #FFFFFF;
+    }
+
+    /* การ์ดกระจกขาวนวลพร้อมเงาฟุ้งๆ */
+    .dreamy-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 10px 30px rgba(176, 134, 212, 0.16), 0 2px 8px rgba(244, 169, 203, 0.12);
+    }
+
+    /* การ์ดแบนเนอร์สีพาสเทลไล่เฉด */
+    .hero-dream-card {
+      background: linear-gradient(135deg, rgba(242, 229, 255, 0.95) 0%, rgba(255, 240, 247, 0.95) 55%, rgba(255, 244, 224, 0.92) 100%);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 10px 28px rgba(186, 148, 220, 0.22);
+    }
+
+    /* ปุ่มค้นหาหลักสไตล์ริบบิ้น */
+    .ribbon-btn {
+      background: linear-gradient(90deg, #F4C4F3 0%, #E7C6FF 50%, #FFD6E8 100%);
+      border: 2px solid #D1A6EA;
+      box-shadow: 0 6px 18px rgba(209, 132, 224, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      transition: all 0.2s ease;
+    }
+    .ribbon-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(209, 132, 224, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.95);
+    }
+    .ribbon-btn:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* ปุ่มเลือกขนส่ง (Carrier Chips) */
+    .carrier-chip {
+      transition: all 0.2s ease;
+      border: 1.5px solid #E5D5F2;
+      background: rgba(255, 255, 255, 0.9);
+    }
+    .carrier-chip.active {
+      background: linear-gradient(135deg, #F7E8FF 0%, #FFEAF4 100%);
+      border-color: #C792EA;
+      color: #5E3B76;
+      box-shadow: 0 4px 12px rgba(199, 146, 234, 0.28);
+      font-weight: 600;
+    }
+
+    /* แอนิเมชันลอยเบาๆ และระยิบระยับ */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(235, 165, 220, 0.55); }
+      50% { box-shadow: 0 0 0 10px rgba(235, 165, 220, 0); }
+    }
+    .step-active-glow {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    /* เส้นประเคลื่อนไหวในแผนที่ */
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .animated-route {
+      animation: dashMove 1.4s linear infinite;
+    }
+
+    /* ซ่อน Scrollbar แนวนอนบนมือถือ */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* สไตล์แถบ Header แบบ Dreamy Ribbon Cloud */
+    .header-dreamy-bar {
+      background: linear-gradient(135deg, rgba(255, 252, 255, 0.94) 0%, rgba(252, 240, 252, 0.92) 50%, rgba(244, 236, 255, 0.94) 100%);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid #FFFFFF;
+      box-shadow:
+        0 10px 28px rgba(186, 148, 220, 0.22),
+        0 0 0 3px rgba(248, 226, 245, 0.45),
+        inset 0 2px 10px rgba(255, 255, 255, 0.95);
+    }
+
+    /* ปุ่มแอดมินสไตล์เจ้าหญิง */
+    .admin-pill-btn {
+      background: linear-gradient(135deg, #FCE4F4 0%, #EFE0FF 100%);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 5px 14px rgba(206, 152, 224, 0.3), 0 0 0 1.5px rgba(226, 184, 242, 0.65);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .admin-pill-btn:hover {
+      transform: translateY(-1.5px) scale(1.03);
+      box-shadow: 0 8px 18px rgba(206, 152, 224, 0.4), 0 0 0 2px rgba(232, 174, 236, 0.85);
+    }
+    .admin-pill-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* สไตล์การ์ดค้นหาแบบ Dreamy Cloud & Rainbow */
+    .search-dreamy-box {
+      background: linear-gradient(160deg, rgba(255, 250, 255, 0.96) 0%, rgba(252, 238, 250, 0.94) 50%, rgba(242, 235, 255, 0.96) 100%);
+      border: 2px solid #FFFFFF;
+      box-shadow:
+        0 14px 36px rgba(190, 146, 224, 0.24),
+        0 0 0 4px rgba(248, 226, 245, 0.45),
+        inset 0 2px 12px rgba(255, 255, 255, 0.9);
+    }
+
+    /* ช่องกรอกเลขพัสดุละมุนๆ */
+    .dreamy-input-wrap {
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px dashed #E8C5F2;
+      box-shadow: 0 6px 18px rgba(212, 168, 230, 0.16), inset 0 2px 6px rgba(248, 232, 255, 0.5);
+      transition: all 0.25s ease;
+    }
+    .dreamy-input-wrap:focus-within {
+      border-style: solid;
+      border-color: #E896C9;
+      box-shadow: 0 8px 22px rgba(232, 150, 201, 0.28), 0 0 0 4px rgba(255, 214, 236, 0.55);
+      transform: translateY(-1px);
+    }
+
+    /* แอนิเมชันดาววิ้งๆ */
+    @keyframes twinkleSoft {
+      0%, 100% { opacity: 0.45; transform: scale(0.9) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.18) rotate(12deg); }
+    }
+    .animate-twinkle {
+      animation: twinkleSoft 2.6s ease-in-out infinite;
+    }
+
+    /* เอฟเฟกต์แสงเงาวิบวับบนปุ่มค้นหา (ปรับให้น่ารักละมุนสไตล์ลูกกวาดพาสเทล) */
+    .ribbon-btn-fancy {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #FFE4F2 0%, #F2DBFF 52%, #FFEBF5 100%);
+      border: 2.5px solid #FFFFFF;
+      box-shadow:
+        0 8px 22px rgba(226, 152, 206, 0.34),
+        0 0 0 2px rgba(242, 198, 232, 0.75),
+        inset 0 3px 6px rgba(255, 255, 255, 0.95),
+        inset 0 -3px 6px rgba(230, 178, 224, 0.32);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .ribbon-btn-fancy::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -75%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);
+      transform: skewX(-20deg);
+      transition: left 0.65s ease;
+    }
+    .ribbon-btn-fancy:hover::after {
+      left: 130%;
+    }
+    .ribbon-btn-fancy:hover {
+      transform: translateY(-2.5px) scale(1.03);
+      box-shadow:
+        0 12px 26px rgba(226, 152, 206, 0.44),
+        0 0 0 2.5px rgba(236, 174, 224, 0.9),
+        inset 0 3px 6px rgba(255, 255, 255, 1),
+        inset 0 -3px 6px rgba(230, 178, 224, 0.38);
+    }
+    .ribbon-btn-fancy:active {
+      transform: translateY(0px) scale(0.97);
+    }
+
+    /* แอนิเมชันข้อความวิ่งช้าๆ สำหรับแถบ Demo Mode */
+    @keyframes marqueeSlow {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee-slow {
+      display: flex;
+      width: max-content;
+      animation: marqueeSlow 26s linear infinite;
+    }
+    .animate-marquee-slow:hover {
+      animation-play-state: paused;
+    }
+
+    /* การ์ดแสดงสถานะพัสดุแบบสีสันพาสเทลสดใสมีมิติ */
+    .status-colorful-card {
+      background: linear-gradient(155deg, rgba(255, 245, 252, 0.96) 0%, rgba(247, 238, 255, 0.95) 50%, rgba(240, 247, 255, 0.95) 100%);
+      border: 2.5px solid #FFFFFF;
+      box-shadow:
+        0 14px 36px rgba(190, 146, 224, 0.28),
+        0 0 0 4px rgba(248, 214, 240, 0.5),
+        inset 0 2px 12px rgba(255, 255, 255, 0.95);
+    }
+
+    /* มาสคอตมุมล่างขวา + กล่องคำพูดโทนพาสเทล */
+    .mascot-bubble {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 240, 248, 0.96) 100%);
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 10px 26px rgba(186, 148, 220, 0.28), 0 0 0 2px rgba(242, 198, 232, 0.55);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .mascot-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      right: 26px;
+      width: 14px;
+      height: 14px;
+      background: #FDF0F8;
+      border-right: 2px solid #F2C6E8;
+      border-bottom: 2px solid #F2C6E8;
+      transform: rotate(45deg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-float, .animate-twinkle, .animate-pulse, .step-active-glow, .animated-route, .animate-marquee-slow {
+        animation: none !important;
+      }
+      .mascot-bubble, .mascot-toggle-btn {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="pb-24 md:pb-12">
+
+  <!-- ป้ายแจ้งเตือนโหมดทดลอง (Demo Mode Banner) แบบข้อความวิ่งช้าๆ -->
+  <div class="w-full overflow-hidden bg-gradient-to-r from-purple-200/80 via-pink-200/80 to-purple-200/80 border-b border-white/80 py-1.5 text-xs text-purple-900 backdrop-blur-sm">
+    <div class="animate-marquee-slow flex items-center whitespace-nowrap">
+      <span class="marquee-banner-text inline-flex items-center gap-1.5 font-medium pr-16">
+        <span>✨ โหมดทดลอง (Demo Mode):</span>
+        <span class="font-normal">ใช้ข้อมูลจำลองและบันทึกชั่วคราวในเบราว์เซอร์ (LocalStorage) ยังไม่ได้เชื่อมฐานข้อมูลจริง</span>
+      </span>
+      <span class="marquee-banner-text inline-flex items-center gap-1.5 font-medium pr-16" aria-hidden="true">
+        <span>✨ โหมดทดลอง (Demo Mode):</span>
+        <span class="font-normal">ใช้ข้อมูลจำลองและบันทึกชั่วคราวในเบราว์เซอร์ (LocalStorage) ยังไม่ได้เชื่อมฐานข้อมูลจริง</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- คอนเทนเนอร์หลัก Responsive (Mobile-First, กึ่งกลางสวยงามบน iPad/Desktop) -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5">
+
+    <!-- Header -->
+    <header class="header-dreamy-bar rounded-[1.75rem] px-3.5 py-2.5 sm:px-5 sm:py-3 mb-4 flex items-center justify-between gap-2 sm:gap-3 relative overflow-hidden">
+      <!-- ของตกแต่งพื้นหลังดาวระยิบ -->
+      <span class="pointer-events-none select-none absolute -top-1 left-1/3 text-pink-300/70 text-sm animate-twinkle">✦</span>
+      <span class="pointer-events-none select-none absolute bottom-1 right-1/4 text-purple-300/70 text-xs animate-twinkle" style="animation-delay: 1s;">✧</span>
+
+      <button onclick="switchTab('home')" class="flex items-center gap-3 text-left group shrink-0">
+        <!-- โลโก้มงกุฎและโบว์ (ขยายรูปโปรไฟล์ให้ใหญ่ขึ้นโดยไม่กระทบส่วนอื่น) -->
+        <div class="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-pink-100 to-purple-100 border-2 border-white shadow-md flex items-center justify-center overflow-hidden shrink-0 scale-110 sm:scale-125 origin-center transition group-hover:scale-125 sm:group-hover:scale-[1.32] group-hover:rotate-3">
+          <img
+            src="https://i.postimg.cc/Sx0Cv5dP/mi-m-ch-x-74-20261204214749.png"
+            alt="Princess Tracking Logo"
+            class="w-full h-full object-cover"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div class="hidden w-full h-full items-center justify-center">
+            <svg viewBox="0 0 64 64" class="w-9 h-9">
+              <path d="M16 26L22 14L32 23L42 14L48 26H16Z" fill="#F5C469" stroke="#C98A3A" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M32 32C26 24 14 26 14 35C14 43 26 42 32 36C38 42 50 43 50 35C50 26 38 24 32 32Z" fill="#F7A8CB" stroke="#C96494" stroke-width="2"/>
+              <path d="M27 37L20 52L30 46L32 37M37 37L44 52L34 46L32 37" fill="#F9BDD8" stroke="#C96494" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="32" cy="34" r="4" fill="#FFE0EE" stroke="#C96494" stroke-width="1.8"/>
+            </svg>
+          </div>
+        </div>
+        <div class="leading-tight">
+          <h1 class="font-mali font-bold text-sm sm:text-base md:text-lg whitespace-nowrap flex items-center gap-1.5 drop-shadow-[0_1px_4px_rgba(232,150,201,0.35)]">
+            <span id="site-title-text" class="bg-gradient-to-r from-[#D968A3] via-[#9D6CD2] to-[#7297E6] bg-clip-text text-transparent tracking-wide">
+              Princess Tracking
+            </span>
+            <span class="text-pink-400 text-xs animate-pulse">🎀</span>
+          </h1>
+          <p id="site-subtitle-text" class="text-[11px] sm:text-xs text-[#9B7BB5] whitespace-nowrap">ตรวจสอบพัสดุ</p>
+        </div>
+      </button>
+
+      <!-- แถบนำทางบน Desktop/iPad -->
+      <nav class="hidden md:flex items-center gap-0.5 lg:gap-1 bg-white/75 p-1 rounded-full border border-pink-100/90 shadow-inner whitespace-nowrap">
+        <button data-nav="home" onclick="switchTab('home')" class="nav-desktop-btn px-2.5 lg:px-4 py-1.5 rounded-full text-[11px] lg:text-sm font-medium whitespace-nowrap transition">หน้าหลัก</button>
+        <button data-nav="all" onclick="switchTab('all')" class="nav-desktop-btn px-2.5 lg:px-4 py-1.5 rounded-full text-[11px] lg:text-sm font-medium whitespace-nowrap transition">เลขพัสดุทั้งหมด</button>
+        <button data-nav="history" onclick="switchTab('history')" class="nav-desktop-btn px-2.5 lg:px-4 py-1.5 rounded-full text-[11px] lg:text-sm font-medium whitespace-nowrap transition">ประวัติ</button>
+        <button data-nav="notifications" onclick="switchTab('notifications')" class="nav-desktop-btn px-2.5 lg:px-4 py-1.5 rounded-full text-[11px] lg:text-sm font-medium whitespace-nowrap transition relative">
+          แจ้งเตือน
+          <span id="notif-dot-desktop" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-pink-400 ring-2 ring-white"></span>
+        </button>
+      </nav>
+
+      <!-- ปุ่มแผงควบคุมแอดมินด้านขวาบน (ปรับขนาดให้พอดีกรอบไม่ล้นขอบ) -->
+      <div class="flex items-center shrink-0">
+        <button onclick="switchTab('admin')" class="admin-pill-btn flex items-center gap-1 px-2.5 py-1.5 lg:px-3.5 lg:py-2 rounded-full text-[11px] lg:text-xs font-semibold text-[#5E3B76] whitespace-nowrap">
+          <span class="text-xs lg:text-sm leading-none">👑</span>
+          <span class="hidden lg:inline">แผงควบคุมแอดมิน</span>
+          <span class="lg:hidden">แอดมิน</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: หน้าหลักเช็คเลขพัสดุ (CUSTOMER TRACKING HOME)        -->
+    <!-- ========================================================= -->
+    <main id="tab-home" class="tab-section space-y-4">
+      <!-- แบนเนอร์หัวข้อสไตล์ Dreamy Cloud (ปรับขนาดกะทัดรัด + เพิ่มลูกเล่น) -->
+      <div class="flex justify-center">
+        <section class="hero-dream-card rounded-full sm:rounded-[2rem] px-6 py-3 sm:px-10 sm:py-3.5 text-center relative overflow-hidden max-w-xl w-full shadow-[0_8px_24px_rgba(190,146,224,0.2),0_0_0_3px_rgba(255,255,255,0.65)] transition hover:scale-[1.01]">
+          <!-- ของตกแต่งลอยเบาๆ -->
+          <span class="pointer-events-none select-none absolute top-1.5 left-4 text-yellow-400 text-sm animate-twinkle">✨</span>
+          <span class="pointer-events-none select-none absolute bottom-1.5 left-8 text-pink-300 text-xs animate-twinkle" style="animation-delay: 0.7s;">✦</span>
+          <span class="pointer-events-none select-none absolute top-2 right-5 text-purple-300 text-sm animate-float">☁️</span>
+          <span class="pointer-events-none select-none absolute bottom-1.5 right-10 text-pink-300 text-xs animate-twinkle" style="animation-delay: 1.2s;">✧</span>
+
+          <div class="relative z-10 flex flex-col items-center justify-center gap-0.5">
+            <div class="inline-flex items-center gap-1.5">
+              <span class="text-sm sm:text-base animate-float">🎀</span>
+              <h2 class="text-base sm:text-lg font-bold text-[#4A2E61] tracking-tight">
+                ตามหาพัสดุแสนรักของคุณ
+              </h2>
+              <span class="text-sm sm:text-base animate-float" style="animation-delay: 0.5s;">☁️</span>
+            </div>
+            <p class="text-[11px] sm:text-xs text-[#7B5A94] flex items-center gap-1.5">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse"></span>
+              <span>เช็คสถานะและพิกัดพัสดุแบบเรียลไทม์ (ข้อมูลจำลอง)</span>
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- กล่องค้นหาพัสดุ + ปุ่มเลือกขนส่ง (ดีไซน์ Dreamy Cloud & Rainbow) -->
+      <section class="search-dreamy-box rounded-[2rem] p-4 sm:p-6 relative overflow-hidden">
+        <!-- ของตกแต่งพื้นหลัง: สายรุ้งและก้อนเมฆพาสเทล -->
+        <svg viewBox="0 0 120 80" class="pointer-events-none select-none absolute -bottom-2 -left-3 w-20 sm:w-28 opacity-70">
+          <path d="M10,75 A50,50 0 0,1 110,75" fill="none" stroke="#FFD6E8" stroke-width="8" stroke-linecap="round"/>
+          <path d="M22,75 A38,38 0 0,1 98,75" fill="none" stroke="#FFF2CC" stroke-width="8" stroke-linecap="round"/>
+          <path d="M34,75 A26,26 0 0,1 86,75" fill="none" stroke="#D8F3FF" stroke-width="8" stroke-linecap="round"/>
+          <path d="M46,75 A14,14 0 0,1 74,75" fill="none" stroke="#E7D4FF" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+        <svg viewBox="0 0 120 80" class="pointer-events-none select-none absolute -bottom-2 -right-3 w-20 sm:w-28 opacity-70 scale-x-[-1]">
+          <path d="M10,75 A50,50 0 0,1 110,75" fill="none" stroke="#FFD6E8" stroke-width="8" stroke-linecap="round"/>
+          <path d="M22,75 A38,38 0 0,1 98,75" fill="none" stroke="#FFF2CC" stroke-width="8" stroke-linecap="round"/>
+          <path d="M34,75 A26,26 0 0,1 86,75" fill="none" stroke="#D8F3FF" stroke-width="8" stroke-linecap="round"/>
+          <path d="M46,75 A14,14 0 0,1 74,75" fill="none" stroke="#E7D4FF" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+
+        <!-- ดาววิ้งๆ ลอยประดับ -->
+        <span class="pointer-events-none select-none absolute top-4 left-5 text-pink-300 text-base animate-twinkle">✦</span>
+        <span class="pointer-events-none select-none absolute top-7 right-6 text-yellow-300 text-sm animate-twinkle" style="animation-delay: 0.9s;">✨</span>
+
+        <!-- โบว์ริบบิ้นขนาดกะทัดรัดตรงกลางด้านบนการ์ด -->
+        <div class="flex justify-center mb-2.5 relative z-10">
+          <div class="inline-flex items-center gap-1.5 bg-white/90 px-3.5 py-1 rounded-full border border-pink-200/80 shadow-sm animate-float">
+            <svg viewBox="0 0 64 36" class="w-6 h-4 shrink-0">
+              <path d="M32 18 C22 4, 6 6, 8 18 C10 28, 22 28, 32 18 Z" fill="#F4C4F3" stroke="#C58EE0" stroke-width="2"/>
+              <path d="M32 18 C42 4, 58 6, 56 18 C54 28, 42 28, 32 18 Z" fill="#FFD1E8" stroke="#C58EE0" stroke-width="2"/>
+              <circle cx="32" cy="18" r="5.5" fill="#FFF0F7" stroke="#C58EE0" stroke-width="2"/>
+            </svg>
+            <span class="text-[11px] font-semibold text-[#7B5A94]">เลือกขนส่งแล้วกรอกเลขได้เลยค่ะ</span>
+          </div>
+        </div>
+
+        <!-- ปุ่มเลือกขนส่ง (Carrier Chips) ปรับให้เล็กลง ละมุน ไม่ล้นขอบ -->
+        <div id="carrier-chips" class="relative z-10 flex flex-wrap items-center justify-center gap-1.5 mb-3.5">
+          <button type="button" data-carrier="Princess Express" onclick="selectCarrier('Princess Express')" class="carrier-chip active px-2.5 py-1 rounded-full text-[11px] sm:text-xs text-[#5E3B76]">
+            Princess Express 🎀
+          </button>
+          <button type="button" data-carrier="Flash" onclick="selectCarrier('Flash')" class="carrier-chip px-2.5 py-1 rounded-full text-[11px] sm:text-xs text-[#7B5A94]">
+            Flash ⚡
+          </button>
+          <button type="button" data-carrier="Kerry" onclick="selectCarrier('Kerry')" class="carrier-chip px-2.5 py-1 rounded-full text-[11px] sm:text-xs text-[#7B5A94]">
+            Kerry 🚚
+          </button>
+          <button type="button" data-carrier="ไปรษณีย์ไทย" onclick="selectCarrier('ไปรษณีย์ไทย')" class="carrier-chip px-2.5 py-1 rounded-full text-[11px] sm:text-xs text-[#7B5A94]">
+            ไปรษณีย์ไทย 📮
+          </button>
+        </div>
+
+        <!-- ช่องกรอกเลขพัสดุ -->
+        <form onsubmit="handleSearch(event)" class="relative z-10 space-y-3.5">
+          <div class="dreamy-input-wrap flex items-center gap-2 rounded-full px-3 py-2">
+            <span class="text-base pl-0.5 select-none">💌</span>
+            <input
+              id="tracking-input"
+              type="text"
+              placeholder="กรอกหมายเลขพัสดุที่นี่... (เช่น PK-20268899)"
+              class="flex-1 bg-transparent outline-none text-xs sm:text-sm text-[#4A2E61] placeholder:text-purple-300 min-w-0"
+            />
+            <button
+              type="button"
+              onclick="pasteFromClipboard()"
+              class="shrink-0 px-2.5 py-1 rounded-full bg-gradient-to-r from-purple-50 to-pink-50 hover:from-purple-100 hover:to-pink-100 border border-purple-200/80 text-[11px] font-semibold text-[#5E3B76] shadow-sm transition active:scale-95"
+            >
+              วางเลข
+            </button>
+            <button
+              type="button"
+              onclick="openModal('modal-scanner')"
+              title="สแกนบาร์โค้ดจำลอง"
+              class="shrink-0 p-1.5 rounded-full bg-gradient-to-br from-pink-100 to-purple-100 hover:from-pink-200 hover:to-purple-200 border border-pink-200 text-[#B84C88] shadow-sm transition active:scale-95"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex justify-center pt-0.5">
+            <button type="submit" class="ribbon-btn-fancy w-full sm:w-auto sm:min-w-[235px] py-2.5 px-7 rounded-full text-sm font-semibold text-[#693D7A] flex items-center justify-center gap-2">
+              <svg viewBox="0 0 64 36" class="w-5 h-3.5 shrink-0 drop-shadow-sm">
+                <path d="M32 18 C22 4, 6 6, 8 18 C10 28, 22 28, 32 18 Z" fill="#F9C6E0" stroke="#D98FB8" stroke-width="2.2"/>
+                <path d="M32 18 C42 4, 58 6, 56 18 C54 28, 42 28, 32 18 Z" fill="#EAD0FF" stroke="#D98FB8" stroke-width="2.2"/>
+                <circle cx="32" cy="18" r="5.5" fill="#FFF7FB" stroke="#D98FB8" stroke-width="2.2"/>
+              </svg>
+              <span class="tracking-wide">เช็คสถานะพัสดุ</span>
+              <span class="text-base leading-none animate-pulse">💖</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- ปุ่มทดลองเลขด่วน -->
+        <div class="relative z-10 mt-3.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] text-[#7B5A94]">
+          <span class="font-medium">✨ ทดลองเช็คด่วน:</span>
+          <button onclick="quickTrack('PK-20268899')" class="px-3 py-1 rounded-full bg-gradient-to-r from-pink-100/90 via-white to-purple-100/90 hover:from-pink-200/80 hover:to-purple-200/80 border border-white shadow-[0_3px_10px_rgba(220,160,216,0.28)] font-mali font-semibold text-[#7A3F8E] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(220,160,216,0.4)] active:scale-95">
+            🎀 PK-20268899
+          </button>
+          <button onclick="quickTrack('PK-202612345')" class="px-3 py-1 rounded-full bg-gradient-to-r from-purple-100/90 via-white to-sky-100/90 hover:from-purple-200/80 hover:to-sky-200/80 border border-white shadow-[0_3px_10px_rgba(186,160,224,0.28)] font-mali font-semibold text-[#694899] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(186,160,224,0.4)] active:scale-95">
+            💖 PK-202612345
+          </button>
+          <button onclick="quickTrack('FL-99887766')" class="px-3 py-1 rounded-full bg-gradient-to-r from-sky-100/90 via-white to-pink-100/90 hover:from-sky-200/80 hover:to-pink-200/80 border border-white shadow-[0_3px_10px_rgba(160,200,234,0.28)] font-mali font-semibold text-[#4E6DA8] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_6px_14px_rgba(160,200,234,0.4)] active:scale-95">
+            ⚡ FL-99887766
+          </button>
+        </div>
+      </section>
+
+      <!-- การ์ดแสดงสถานะพัสดุ + Stepper + แผนที่ -->
+      <section class="status-colorful-card rounded-[2rem] p-4 sm:p-6 space-y-5 relative overflow-hidden">
+        <!-- ของตกแต่งดาวและสายรุ้งอ่อนๆ มุมการ์ด -->
+        <span class="pointer-events-none select-none absolute top-3 left-4 text-pink-300 text-sm animate-twinkle">✦</span>
+        <span class="pointer-events-none select-none absolute top-6 right-5 text-yellow-400/90 text-base animate-twinkle" style="animation-delay: 0.8s;">✨</span>
+        <span class="pointer-events-none select-none absolute bottom-3 left-6 text-purple-300 text-xs animate-twinkle" style="animation-delay: 1.4s;">✧</span>
+
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-pink-200/60">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-100 via-white to-purple-100 border-2 border-white shadow-[0_4px_14px_rgba(220,160,216,0.28)]">
+            <span class="text-sm leading-none animate-float">🎀</span>
+            <span class="text-[11px] sm:text-xs font-medium text-[#8B6CA1]">เลขพัสดุ</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-white via-pink-50/90 to-purple-50/90 border border-dashed border-pink-300/80 shadow-inner">
+              <span class="text-[10px] animate-twinkle">✨</span>
+              <span id="res-id" class="font-mali font-bold text-sm sm:text-base tracking-wider bg-gradient-to-r from-[#D45096] via-[#8E52C4] to-[#5B86D6] bg-clip-text text-transparent drop-shadow-[0_1px_3px_rgba(220,140,210,0.35)]">PK-20268899</span>
+            </span>
+            <button
+              onclick="copyTrackingId()"
+              title="คัดลอกเลขพัสดุ"
+              class="ml-0.5 w-7 h-7 rounded-full bg-gradient-to-br from-pink-50 to-purple-50 hover:from-pink-100 hover:to-purple-100 border border-pink-200/80 text-[#B84C88] shadow-sm flex items-center justify-center transition hover:scale-110 active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </button>
+          </div>
+          <span id="res-carrier-badge" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-pink-200/90 via-purple-100 to-sky-100 border-2 border-white shadow-sm text-xs font-bold text-[#7A358A] inline-flex items-center gap-1">
+            Princess Express
+          </span>
+        </div>
+
+        <!-- Stepper 4 ขั้นตอน (ดีไซน์ริบบิ้นพาสเทลละมุน) -->
+        <div id="res-stepper" class="relative z-10 py-2 px-1 bg-white/60 rounded-2xl border border-white/90 shadow-inner">
+          <!-- เติมด้วย JS -->
+        </div>
+
+        <!-- ผู้รับ & เวลาคาดว่าจะถึง (ดีไซน์ละมุนมีลูกเล่น) -->
+        <div class="relative z-10 overflow-hidden bg-gradient-to-r from-pink-100/80 via-white/95 to-purple-100/80 border-2 border-white shadow-[0_6px_18px_rgba(196,154,226,0.2),0_0_0_1.5px_rgba(240,210,242,0.6)] rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <div class="inline-flex items-center gap-2 bg-white/95 px-3 py-1 rounded-full border border-purple-200/70 shadow-sm">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 flex items-center justify-center text-[11px]">💌</span>
+            <span class="text-[#8B6CA1] text-[11px] sm:text-xs">ผู้รับ:</span>
+            <strong id="res-recipient" class="text-[#5A3973] text-[11px] sm:text-xs font-semibold">คุณนลิน (ลาดพร้าว)</strong>
+          </div>
+          <div class="inline-flex items-center gap-2 bg-white/95 px-3 py-1 rounded-full border border-pink-200/70 shadow-sm">
+            <span class="w-5 h-5 rounded-full bg-gradient-to-br from-pink-100 to-amber-100 flex items-center justify-center text-[11px] animate-pulse">⏰</span>
+            <span class="text-[#8B6CA1] text-[11px] sm:text-xs">คาดว่าจะได้รับ:</span>
+            <strong id="res-eta" class="text-[#C84B8E] text-[11px] sm:text-xs font-bold">พรุ่งนี้ (31 ธ.ค.)</strong>
+          </div>
+        </div>
+
+        <!-- แผนที่ย่อยเส้นทางพัสดุ (เพิ่มสีสันและลูกเล่น) -->
+        <div class="relative z-10 rounded-2xl overflow-hidden border-[3px] border-white shadow-[0_8px_22px_rgba(186,148,220,0.24)] bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50">
+          <svg viewBox="0 0 600 180" class="w-full h-36 sm:h-48 object-cover block">
+            <defs>
+              <linearGradient id="routeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#F472B6"/>
+                <stop offset="50%" stop-color="#C084FC"/>
+                <stop offset="100%" stop-color="#38BDF8"/>
+              </linearGradient>
+            </defs>
+            <rect width="600" height="180" fill="#F9F2FC"/>
+            <path d="M0,120 Q150,90 300,140 T600,110 L600,180 L0,180 Z" fill="#EFE2FA"/>
+            <path d="M90,-10 C120,60 60,120 150,190" fill="none" stroke="#CBE8FF" stroke-width="22" stroke-linecap="round"/>
+            <path d="M-10,60 L610,100 M260,-10 L320,190 M460,-10 L420,190" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+            <path d="M120,125 C220,55 360,130 480,60" fill="none" stroke="url(#routeGrad)" stroke-width="4.5" stroke-dasharray="9 6" class="animated-route"/>
+            <!-- หมุดต้นทาง -->
+            <g transform="translate(120, 125)">
+              <circle r="18" fill="#FCEBF3" opacity="0.7" class="animate-pulse"/>
+              <circle r="14" fill="#FFE4F1" stroke="#F472B6" stroke-width="2.5"/>
+              <text y="5" text-anchor="middle" font-size="12">📍</text>
+            </g>
+            <!-- รถขนส่งน่ารักกลางเส้นทาง -->
+            <g transform="translate(300, 96)">
+              <circle r="15" fill="#FFF7D6" stroke="#F5C469" stroke-width="2.5"/>
+              <text y="5" text-anchor="middle" font-size="13">🚚</text>
+            </g>
+            <!-- หมุดปลายทาง -->
+            <g transform="translate(480, 60)">
+              <circle r="18" fill="#E9D5FF" opacity="0.65" class="animate-pulse"/>
+              <circle r="14" fill="#F3E8FF" stroke="#A855F7" stroke-width="2.5"/>
+              <text y="5" text-anchor="middle" font-size="12">🏠</text>
+            </g>
+          </svg>
+          <!-- ป้ายชื่อต้นทาง / ปลายทาง -->
+          <span id="map-origin-label" class="absolute bottom-2.5 left-2.5 px-3 py-1 rounded-full bg-white/95 border border-pink-200 shadow-sm text-[10px] sm:text-xs font-semibold text-[#B84C88]">สายไหม</span>
+          <span id="map-dest-label" class="absolute top-2.5 right-2.5 px-3 py-1 rounded-full bg-white/95 border border-purple-200 shadow-sm text-[10px] sm:text-xs font-semibold text-[#5E3B76]">ลาดพร้าว</span>
+          <button onclick="openModal('modal-map')" class="absolute bottom-2.5 right-2.5 px-3 py-1.5 rounded-full bg-white/95 hover:bg-pink-50 border border-pink-200 shadow-sm text-[11px] font-bold text-[#B84C88] flex items-center gap-1 transition active:scale-95">
+            <span>ดูแผนที่สด</span><span>📍</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- การ์ดประวัติการเดินทางของพัสดุ (Timeline) -->
+      <section class="status-colorful-card rounded-[2rem] p-4 sm:p-6 space-y-4 relative overflow-hidden">
+        <span class="pointer-events-none select-none absolute top-3 right-5 text-pink-300/90 text-sm animate-twinkle">✦</span>
+        <span class="pointer-events-none select-none absolute bottom-3 left-5 text-purple-300/80 text-xs animate-twinkle" style="animation-delay: 1s;">✧</span>
+
+        <div class="relative z-10 flex items-center justify-between gap-2 pb-2 border-b border-pink-100/80">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-100 to-purple-100 border border-white shadow-sm flex items-center justify-center text-base animate-float">☁️</span>
+            <h3 class="text-sm sm:text-base font-bold text-[#4A2E61]">ประวัติการเดินทางของพัสดุ</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-white/90 border border-pink-200/80 text-[10px] sm:text-xs font-semibold text-[#B84C88] shadow-sm">
+            อัปเดตล่าสุด ✨
+          </span>
+        </div>
+
+        <div id="res-timeline" class="relative z-10 space-y-1.5">
+          <!-- เติมด้วย JS -->
+        </div>
+      </section>
+
+      <!-- แถบคุยกับแอดมิน / ซัพพอร์ตด้านล่าง (ดีไซน์ละมุนมีลูกเล่น) -->
+      <button onclick="openModal('modal-chat')" class="group relative w-full overflow-hidden rounded-[1.75rem] p-3 sm:p-3.5 bg-gradient-to-r from-pink-100/90 via-white/95 to-purple-100/90 border-2 border-white shadow-[0_8px_24px_rgba(196,154,226,0.22),0_0_0_3px_rgba(248,226,245,0.45)] flex items-center justify-center gap-3 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(196,154,226,0.32)] active:scale-[0.99]">
+        <span class="pointer-events-none select-none absolute left-5 text-pink-300/80 text-xs animate-twinkle">✦</span>
+        <span class="pointer-events-none select-none absolute right-5 text-purple-300/80 text-xs animate-twinkle" style="animation-delay: 0.9s;">✧</span>
+
+        <span class="relative w-9 h-9 rounded-full bg-gradient-to-br from-pink-200 to-purple-200 border-2 border-white shadow-sm flex items-center justify-center text-base transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6">
+          💬
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white animate-pulse"></span>
+        </span>
+
+        <div class="text-left leading-tight">
+          <div class="text-sm font-bold text-[#5E3B76] flex items-center gap-1.5">
+            <span>คุยกับแอดมิน / ซัพพอร์ต</span>
+            <span class="text-xs text-pink-400">🎀</span>
+          </div>
+          <p class="text-[10px] sm:text-[11px] text-[#8B6CA1]">มีข้อสงสัยเรื่องพัสดุ ทักหาเราได้ตลอดเลยค่ะ</p>
+        </div>
+
+        <span class="ml-1 w-7 h-7 rounded-full bg-white/90 border border-pink-100 text-[#B84C88] text-xs flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:translate-x-1">➜</span>
+      </button>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1.5: เลขพัสดุทั้งหมด (ALL PARCELS DIRECTORY)           -->
+    <!-- ========================================================= -->
+    <main id="tab-all" class="tab-section hidden space-y-4">
+      <section class="hero-dream-card rounded-3xl p-4 sm:p-5 text-center sm:text-left flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-[#4A2E61]">📋 เลขพัสดุทั้งหมดของทุกคน</h2>
+          <p class="text-xs sm:text-sm text-[#7B5A94]">กดคัดลอกเลขพัสดุ หรือกดปุ่ม "เช็คในเว็บเลย" เพื่อดูสถานะที่หน้าหลักทันที</p>
+        </div>
+        <span class="px-3.5 py-1.5 rounded-full bg-white/90 border border-purple-200 text-xs font-semibold text-[#5E3B76] shadow-sm self-center sm:self-auto">
+          ทั้งหมด <span id="all-parcels-count">0</span> รายการ
+        </span>
+      </section>
+
+      <section class="status-colorful-card rounded-[2rem] p-4 sm:p-6 space-y-4 relative overflow-hidden">
+        <span class="pointer-events-none select-none absolute top-3 right-5 text-pink-300/90 text-sm animate-twinkle">✦</span>
+        <span class="pointer-events-none select-none absolute bottom-3 left-5 text-purple-300/80 text-xs animate-twinkle" style="animation-delay: 0.9s;">✧</span>
+
+        <div class="relative z-10 flex flex-col sm:flex-row gap-2.5">
+          <div class="flex-1 flex items-center gap-2 px-4 py-2 rounded-full bg-white/95 border-2 border-dashed border-pink-200 focus-within:border-solid focus-within:border-pink-300 shadow-sm transition">
+            <span class="text-sm select-none">🔍</span>
+            <input
+              id="all-search"
+              oninput="renderAllParcels()"
+              type="text"
+              placeholder="ค้นหาเลขพัสดุ หรือชื่อผู้รับ..."
+              class="flex-1 bg-transparent text-sm outline-none text-[#4A2E61] placeholder:text-purple-300"
+            />
+          </div>
+          <select
+            id="all-carrier-filter"
+            onchange="renderAllParcels()"
+            class="px-4 py-2.5 rounded-full bg-gradient-to-r from-pink-50 via-white to-purple-50 border-2 border-white shadow-sm text-sm outline-none focus:border-pink-200 text-[#5E3B76] font-medium cursor-pointer"
+          >
+            <option value="all">ขนส่ง: ทั้งหมด</option>
+            <option value="Princess Express">Princess Express 🎀</option>
+            <option value="Flash">Flash ⚡</option>
+            <option value="Kerry">Kerry 🚚</option>
+            <option value="ไปรษณีย์ไทย">ไปรษณีย์ไทย 📮</option>
+          </select>
+        </div>
+
+        <div id="all-parcels-grid" class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- เติมด้วย JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ประวัติการค้นหา (HISTORY)                          -->
+    <!-- ========================================================= -->
+    <main id="tab-history" class="tab-section hidden space-y-4">
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-[#4A2E61]">ประวัติการค้นหาพัสดุ 🕰️</h2>
+            <p class="text-xs sm:text-sm text-[#7B5A94]">แตะที่รายการเพื่อกลับไปดูสถานะล่าสุด</p>
+          </div>
+          <button onclick="clearSearchHistory()" class="px-3 py-1.5 rounded-full bg-pink-50 hover:bg-pink-100 text-xs font-medium text-[#B84C88] border border-pink-200 transition">
+            ล้างประวัติ
+          </button>
+        </div>
+        <div id="history-list" class="space-y-2.5">
+          <!-- เติมด้วย JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: แจ้งเตือน (NOTIFICATIONS)                          -->
+    <!-- ========================================================= -->
+    <main id="tab-notifications" class="tab-section hidden space-y-4">
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-[#4A2E61]">การแจ้งเตือนพัสดุ 🔔</h2>
+            <p class="text-xs sm:text-sm text-[#7B5A94]">อัปเดตสถานะจำลองล่าสุดของคุณ</p>
+          </div>
+          <button onclick="markAllNotifRead()" class="px-3 py-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-xs font-medium text-[#5E3B76] border border-purple-200 transition">
+            อ่านทั้งหมดแล้ว
+          </button>
+        </div>
+        <div id="notifications-list" class="space-y-3">
+          <!-- เติมด้วย JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: ระบบหลังบ้านแอดมิน (ADMIN BACK-OFFICE VIEW)        -->
+    <!-- ========================================================= -->
+    <main id="tab-admin" class="tab-section hidden space-y-4">
+      <!-- Header Admin -->
+      <section class="hero-dream-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-[#4A2E61] flex items-center gap-2">
+            <span>แผงควบคุมแอดมิน (Back-Office) 👑</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-[#7B5A94]">จัดการข้อมูลพัสดุจำลอง การเปลี่ยนแปลงจะซิงค์กับหน้าลูกค้าทันที</p>
+        </div>
+        <button onclick="resetDemoData()" class="px-3.5 py-2 rounded-full bg-white hover:bg-rose-50 border border-rose-200 text-xs sm:text-sm font-medium text-rose-600 shadow-sm transition active:scale-95">
+          รีเซ็ตข้อมูลจำลอง ↺
+        </button>
+      </section>
+      <!-- ตั้งค่าชื่อเว็บและคำบรรยาย (Header Brand) -->
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-[#4A2E61] mb-2">👑 ตั้งค่าชื่อร้าน / ชื่อเว็บด้านบน</h3>
+        <p class="text-xs text-[#7B5A94] mb-3">แก้ไขชื่อหลักและคำบรรยายใต้ชื่อที่มุมซ้ายบน แล้วกดบันทึกเพื่ออัปเดตทันที</p>
+        <form onsubmit="handleSaveSiteBrand(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input
+            id="admin-site-title-input"
+            type="text"
+            required
+            placeholder="ชื่อหลัก (เช่น Princess Tracking)"
+            class="px-4 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400"
+          />
+          <input
+            id="admin-site-subtitle-input"
+            type="text"
+            required
+            placeholder="คำบรรยายใต้ชื่อ (เช่น ตรวจสอบพัสดุ)"
+            class="px-4 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400"
+          />
+          <button type="submit" class="ribbon-btn px-5 py-2.5 rounded-xl text-sm font-bold text-[#4A2E61] whitespace-nowrap">
+            บันทึกชื่อเว็บ ✨
+          </button>
+        </form>
+      </section>
+
+      <!-- ตั้งค่าข้อความวิ่งด้านบน (Announcement Banner) -->
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-[#4A2E61] mb-2">📢 ตั้งค่าข้อความวิ่งด้านบนเว็บ</h3>
+        <p class="text-xs text-[#7B5A94] mb-3">แก้ไขข้อความแถบประกาศด้านบนสุด แล้วกดบันทึกเพื่ออัปเดตทันที</p>
+        <form onsubmit="handleSaveBanner(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="admin-banner-input"
+            type="text"
+            required
+            placeholder="พิมพ์ข้อความประกาศที่ต้องการให้วิ่งด้านบน..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400"
+          />
+          <button type="submit" class="ribbon-btn px-5 py-2.5 rounded-xl text-sm font-bold text-[#4A2E61] whitespace-nowrap">
+            บันทึกข้อความ ✨
+          </button>
+        </form>
+      </section>
+
+      <!-- ตั้งค่าข้อความมาสคอตมุมล่างขวา -->
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-[#4A2E61] mb-2">🧚‍♀️ ตั้งค่าข้อความกล่องคำพูดมาสคอต</h3>
+        <p class="text-xs text-[#7B5A94] mb-3">แก้ไขข้อความต้อนรับของมาสคอตที่มุมล่างขวาหน้าหลัก แล้วกดบันทึกเพื่ออัปเดตทันที</p>
+        <form onsubmit="handleSaveMascotMsg(event)" class="flex flex-col sm:flex-row gap-2.5">
+          <input
+            id="admin-mascot-input"
+            type="text"
+            required
+            placeholder="พิมพ์ข้อความที่ต้องการให้มาสคอตพูด..."
+            class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400"
+          />
+          <button type="submit" class="ribbon-btn px-5 py-2.5 rounded-xl text-sm font-bold text-[#4A2E61] whitespace-nowrap">
+            บันทึกข้อความมาสคอต ✨
+          </button>
+        </form>
+      </section>
+
+      <!-- ฟอร์มเพิ่มพัสดุใหม่ -->
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <h3 class="text-base sm:text-lg font-bold text-[#4A2E61] mb-3.5">➕ เพิ่มพัสดุใหม่</h3>
+        <form onsubmit="handleAddParcel(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <input id="admin-new-id" type="text" required placeholder="เลขพัสดุ (เช่น PK-20269999)" class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400" />
+          <select id="admin-new-carrier" class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400">
+            <option value="Princess Express">Princess Express</option>
+            <option value="Flash">Flash</option>
+            <option value="Kerry">Kerry</option>
+            <option value="ไปรษณีย์ไทย">ไปรษณีย์ไทย</option>
+          </select>
+          <input id="admin-new-recipient" type="text" required placeholder="ชื่อผู้รับ (เช่น คุณแพรวา จตุจักร)" class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400" />
+          <select id="admin-new-status" class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400">
+            <option value="1">1 - เตรียมส่ง</option>
+            <option value="2">2 - คลังสินค้า</option>
+            <option value="3" selected>3 - ระหว่างทาง</option>
+            <option value="4">4 - สำเร็จ!</option>
+            <option value="issue">ติดปัญหา / ตกค้าง</option>
+          </select>
+          <input id="admin-new-location" type="text" required placeholder="ตำแหน่งล่าสุด (เช่น คลังสินค้าบางนา)" class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-sm outline-none focus:border-purple-400" />
+          <button type="submit" class="ribbon-btn py-2.5 rounded-xl text-sm font-bold text-[#4A2E61]">
+            บันทึกพัสดุใหม่ ✨
+          </button>
+        </form>
+      </section>
+
+      <!-- รายการจัดการพัสดุทั้งหมด -->
+      <section class="dreamy-card rounded-3xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base sm:text-lg font-bold text-[#4A2E61]">📋 รายการพัสดุทั้งหมด</h3>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input id="admin-search" oninput="renderAdminTable()" type="text" placeholder="ค้นหาเลข/ชื่อผู้รับ..." class="flex-1 sm:w-48 px-3 py-1.5 rounded-full bg-white border border-purple-200 text-xs sm:text-sm outline-none" />
+            <select id="admin-filter" onchange="renderAdminTable()" class="px-3 py-1.5 rounded-full bg-white border border-purple-200 text-xs sm:text-sm outline-none">
+              <option value="all">สถานะ: ทั้งหมด</option>
+              <option value="1">เตรียมส่ง</option>
+              <option value="2">คลังสินค้า</option>
+              <option value="3">ระหว่างทาง</option>
+              <option value="4">สำเร็จ!</option>
+              <option value="issue">ติดปัญหา</option>
+            </select>
+          </div>
+        </div>
+        <div id="admin-parcel-list" class="space-y-3">
+          <!-- เติมด้วย JS -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM NAVIGATION BAR (Mobile-First)                      -->
+  <!-- ========================================================= -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-purple-100 shadow-[0_-6px_20px_rgba(176,134,212,0.16)] px-1 py-1.5">
+    <div class="grid grid-cols-5 gap-0.5">
+      <button data-nav="home" onclick="switchTab('home')" class="nav-mobile-btn flex flex-col items-center py-1 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">หน้าหลัก</span>
+      </button>
+      <button data-nav="all" onclick="switchTab('all')" class="nav-mobile-btn flex flex-col items-center py-1 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">ทั้งหมด</span>
+      </button>
+      <button data-nav="history" onclick="switchTab('history')" class="nav-mobile-btn flex flex-col items-center py-1 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">ประวัติ</span>
+      </button>
+      <button data-nav="notifications" onclick="switchTab('notifications')" class="nav-mobile-btn relative flex flex-col items-center py-1 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span id="notif-dot-mobile" class="absolute top-1 right-3.5 w-2 h-2 rounded-full bg-pink-500"></span>
+        <span class="text-[10px] mt-0.5 font-medium">แจ้งเตือน</span>
+      </button>
+      <button data-nav="admin" onclick="switchTab('admin')" class="nav-mobile-btn flex flex-col items-center py-1 rounded-2xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">แอดมิน</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODALS (Scanner, Live Map, Support Chat)                  -->
+  <!-- ========================================================= -->
+
+  <!-- Modal สแกนบาร์โค้ดจำลอง -->
+  <div id="modal-scanner" class="fixed inset-0 z-50 hidden items-center justify-center bg-purple-950/40 backdrop-blur-sm p-4">
+    <div class="dreamy-card rounded-3xl max-w-sm w-full p-5 text-center space-y-4">
+      <h3 class="font-bold text-lg text-[#4A2E61]">📷 สแกนบาร์โค้ด (จำลอง)</h3>
+      <div class="h-44 rounded-2xl bg-gradient-to-br from-purple-900 to-pink-900 flex flex-col items-center justify-center relative overflow-hidden">
+        <div class="w-48 h-24 border-2 border-pink-300 rounded-xl flex items-center justify-center relative">
+          <div class="w-full h-0.5 bg-pink-400 shadow-[0_0_10px_#f472b6] animate-bounce"></div>
+        </div>
+        <p class="text-pink-100 text-xs mt-3">กำลังจำลองกล้องสแกน...</p>
+      </div>
+      <p class="text-xs text-[#7B5A94]">เลือกเลขพัสดุจำลองด้านล่างเพื่อทดลองสแกน</p>
+      <div class="flex flex-col gap-2">
+        <button onclick="simulateScan('PK-20268899')" class="ribbon-btn py-2 rounded-full text-sm font-semibold text-[#4A2E61]">สแกนเจอ PK-20268899</button>
+        <button onclick="simulateScan('FL-99887766')" class="py-2 rounded-full bg-purple-50 hover:bg-purple-100 text-sm font-medium text-[#5E3B76]">สแกนเจอ FL-99887766</button>
+        <button onclick="closeModal('modal-scanner')" class="py-1.5 text-xs text-[#8B6CA1] hover:underline">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แผนที่สดขยาย -->
+  <div id="modal-map" class="fixed inset-0 z-50 hidden items-center justify-center bg-purple-950/40 backdrop-blur-sm p-4">
+    <div class="dreamy-card rounded-3xl max-w-2xl w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg text-[#4A2E61]">📍 แผนที่เส้นทางพัสดุ (Live Simulation)</h3>
+        <button onclick="closeModal('modal-map')" class="p-1.5 rounded-full bg-purple-50 hover:bg-purple-100 text-[#5E3B76]">✕</button>
+      </div>
+      <div class="rounded-2xl overflow-hidden border-2 border-white bg-[#F5EDF8]">
+        <svg viewBox="0 0 600 300" class="w-full h-auto block">
+          <rect width="600" height="300" fill="#F8F1FB"/>
+          <path d="M0,210 Q150,170 280,240 T600,200 L600,300 L0,300 Z" fill="#EFE4F6"/>
+          <path d="M120,-10 C150,80 70,180 180,310" fill="none" stroke="#DCEEFF" stroke-width="28" stroke-linecap="round"/>
+          <path d="M-10,90 L610,150 M260,-10 L340,310 M460,-10 L400,310" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+          <path d="M120,210 C220,100 360,210 480,90" fill="none" stroke="#E08BB8" stroke-width="5" stroke-dasharray="10 7" class="animated-route"/>
+          <g transform="translate(120, 210)">
+            <circle r="18" fill="#FCEBF3" stroke="#E08BB8" stroke-width="3"/>
+            <text y="5" text-anchor="middle" font-size="14">🏭</text>
+          </g>
+          <g transform="translate(300, 155)">
+            <circle r="20" fill="#FFF7D6" stroke="#F5C469" stroke-width="3"/>
+            <text y="6" text-anchor="middle" font-size="18">🚚</text>
+          </g>
+          <g transform="translate(480, 90)">
+            <circle r="18" fill="#F3E8FF" stroke="#B794D4" stroke-width="3"/>
+            <text y="5" text-anchor="middle" font-size="14">🏠</text>
+          </g>
+        </svg>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-[#5E3B76] bg-purple-50/70 rounded-2xl p-3">
+        <span>สถานะพิกัด: <strong id="modal-map-status">กำลังนำส่งใกล้ถึงปลายทาง</strong></span>
+        <span class="text-[#B84C88]">* แผนที่นี้เป็นการจำลองเพื่อแสดงตัวอย่าง UI</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แชทกับแอดมินจำลอง -->
+  <div id="modal-chat" class="fixed inset-0 z-50 hidden items-center justify-center bg-purple-950/40 backdrop-blur-sm p-4">
+    <div class="dreamy-card rounded-3xl max-w-md w-full overflow-hidden flex flex-col max-h-[82vh]">
+      <div class="bg-gradient-to-r from-purple-100 to-pink-100 px-4 py-3 flex items-center justify-between border-b border-white">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🧚‍♀️</span>
+          <div>
+            <h3 class="font-bold text-sm text-[#4A2E61]">คุยกับแอดมิน / ซัพพอร์ต</h3>
+            <p class="text-[11px] text-[#7B5A94]">ตอบกลับอัตโนมัติ (Demo)</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-chat')" class="p-1.5 rounded-full bg-white/80 hover:bg-white text-[#5E3B76]">✕</button>
+      </div>
+      <div id="chat-messages" class="flex-1 p-4 space-y-2.5 overflow-y-auto bg-white/60 text-sm min-h-[220px]">
+        <div class="flex justify-start">
+          <div class="bg-purple-100 text-[#4A2E61] rounded-2xl rounded-tl-sm px-3.5 py-2 max-w-[85%]">
+            สวัสดีค่ะ! มีพัสดุชิ้นไหนให้เจ้าหญิงช่วยเช็คไหมคะ? ✨
+          </div>
+        </div>
+      </div>
+      <form onsubmit="handleChatSend(event)" class="p-3 bg-white border-t border-purple-100 flex gap-2">
+        <input id="chat-input" type="text" placeholder="พิมพ์ข้อความ..." class="flex-1 px-3.5 py-2 rounded-full bg-purple-50/70 border border-purple-200 text-sm outline-none" />
+        <button type="submit" class="ribbon-btn px-4 py-2 rounded-full text-sm font-bold text-[#4A2E61]">ส่ง</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-[#4A2E61] text-white px-5 py-2.5 rounded-full shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2">
+      <span id="toast-text">บันทึกเรียบร้อยแล้ว ✨</span>
+    </div>
+  </div>
+
+  <!-- มาสคอตมุมล่างขวา + กล่องคำพูดน่ารักๆ (ไม่บังเมนูล่างบนมือถือ) -->
+  <div id="mascot-widget" class="fixed bottom-20 md:bottom-5 right-3 sm:right-5 z-40 flex flex-col items-end gap-2 pointer-events-none">
+    <!-- กล่องคำพูด -->
+    <div id="mascot-bubble" class="mascot-bubble pointer-events-auto relative max-w-[230px] sm:max-w-[260px] rounded-2xl px-3.5 py-2.5 pr-7 text-[11px] sm:text-xs leading-relaxed text-[#4A2E61]">
+      <button
+        type="button"
+        onclick="toggleMascotBubble(false)"
+        title="ปิดคำแนะนำ"
+        aria-label="ปิดคำแนะนำ"
+        class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-pink-50 hover:bg-pink-100 text-[#9B62B8] flex items-center justify-center text-[10px] leading-none transition"
+      >✕</button>
+      <p id="mascot-text">สวัสดีค่ะ! ยินดีต้อนรับสู่ Princess Tracking ✨</p>
+    </div>
+
+    <!-- รูปมาสคอต (กดเพื่อเปิด/ปิดกล่องคำพูดได้) -->
+    <button
+      type="button"
+      onclick="toggleMascotBubble()"
+      title="แตะเพื่อเปิด/ปิดคำแนะนำ"
+      class="mascot-toggle-btn pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 md:w-36 md:h-36 bg-transparent border-0 p-0 hover:scale-105 active:scale-95 transition animate-float focus:outline-none"
+    >
+      <img
+        src="https://i.postimg.cc/5NGdGwRF/mi-m-ch-x-8-20261230195558.png"
+        alt="มาสคอต Princess Tracking"
+        class="w-full h-full object-contain scale-125 origin-bottom-right drop-shadow-[0_6px_14px_rgba(120,76,160,0.45)] brightness-95 contrast-110"
+        onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+      />
+      <span class="hidden w-full h-full items-center justify-center text-3xl">🧚‍♀️</span>
+      <span id="mascot-badge" class="hidden absolute top-0 left-0 w-4 h-4 rounded-full bg-pink-400 border-2 border-white text-[9px] text-white items-center justify-center">?</span>
+    </button>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT MOCK DATA (ข้อมูลจำลองเริ่มต้น)
+    // =========================================================
+    const STORAGE_KEY = 'princess_tracking_demo_v1';
+    const HISTORY_KEY = 'princess_tracking_history_v1';
+    const NOTIF_KEY = 'princess_tracking_notif_v1';
+    const BANNER_KEY = 'princess_tracking_banner_v1';
+    const MASCOT_MSG_KEY = 'princess_tracking_mascot_msg_v1';
+    const SITE_TITLE_KEY = 'princess_tracking_site_title_v1';
+    const SITE_SUBTITLE_KEY = 'princess_tracking_site_subtitle_v1';
+    const DEFAULT_BANNER_TEXT = '✨ โหมดทดลอง (Demo Mode): ใช้ข้อมูลจำลองและบันทึกชั่วคราวในเบราว์เซอร์ (LocalStorage) ยังไม่ได้เชื่อมฐานข้อมูลจริง';
+    const DEFAULT_MASCOT_MSG = 'สวัสดีค่ะ! ยินดีต้อนรับสู่ Princess Tracking ✨';
+    const DEFAULT_SITE_TITLE = 'Princess Tracking';
+    const DEFAULT_SITE_SUBTITLE = 'ตรวจสอบพัสดุ';
+
+    const DEFAULT_PARCELS = [
+      {
+        id: 'PK-20268899',
+        carrier: 'Princess Express',
+        recipient: 'คุณนลิน (ลาดพร้าว)',
+        origin: 'สายไหม',
+        destination: 'ลาดพร้าว',
+        eta: 'พรุ่งนี้ (31 ธ.ค.)',
+        statusStep: 3, // 1=เตรียมส่ง, 2=คลังสินค้า, 3=ระหว่างทาง, 4=สำเร็จ, 'issue'=ติดปัญหา
+        timeline: [
+          { time: '15:42 น.', text: 'พัสดุถึงศูนย์คัดแยก สายไหม', current: true },
+          { time: '11:20 น.', text: 'ออกเดินทางจากคลังสินค้าหลัก', current: false },
+          { time: '08:15 น.', text: 'รับพัสดุเข้าระบบ', current: false },
+          { time: '29 ธ.ค.', text: 'ผู้ขายจัดเตรียมพัสดุ', current: false }
+        ]
+      },
+      {
+        id: 'PK-202612345',
+        carrier: 'Kerry',
+        recipient: 'คุณพิชญา (จตุจักร)',
+        origin: 'บางนา',
+        destination: 'จตุจักร',
+        eta: 'วันนี้ (14:30 - 16:30 น.)',
+        statusStep: 4,
+        timeline: [
+          { time: '14:10 น.', text: 'จัดส่งสำเร็จ! ผู้รับเซ็นรับพัสดุเรียบร้อย', current: true },
+          { time: '10:15 น.', text: 'พนักงานกำลังนำจ่ายพัสดุ', current: false },
+          { time: '06:30 น.', text: 'ถึงศูนย์กระจายสินค้า จตุจักร', current: false },
+          { time: '29 ธ.ค.', text: 'ร้านค้าจัดส่งพัสดุแล้ว', current: false }
+        ]
+      },
+      {
+        id: 'FL-99887766',
+        carrier: 'Flash',
+        recipient: 'คุณอภิสิทธิ์ (เชียงใหม่)',
+        origin: 'วังน้อย',
+        destination: 'เมืองเชียงใหม่',
+        eta: '2 ม.ค. 2027',
+        statusStep: 2,
+        timeline: [
+          { time: '13:05 น.', text: 'พัสดุอยู่ที่คลังสินค้า วังน้อย', current: true },
+          { time: '09:40 น.', text: 'เข้ารับพัสดุจากร้านค้าแล้ว', current: false }
+        ]
+      },
+      {
+        id: 'TH-55443322',
+        carrier: 'ไปรษณีย์ไทย',
+        recipient: 'คุณแพรวา (ภูเก็ต)',
+        origin: 'หลักสี่',
+        destination: 'เมืองภูเก็ต',
+        eta: 'รอตรวจสอบ',
+        statusStep: 'issue',
+        timeline: [
+          { time: '16:20 น.', text: 'ติดปัญหา: ติดต่อผู้รับไม่ได้ รอนำจ่ายซ้ำ', current: true },
+          { time: '08:00 น.', text: 'พัสดุถึงที่ทำการปลายทางภูเก็ต', current: false }
+        ]
+      }
+    ];
+
+    const DEFAULT_NOTIFS = [
+      { id: 1, title: 'PK-20268899 อยู่ระหว่างทาง 🚚', desc: 'พัสดุถึงศูนย์คัดแยก สายไหมแล้ว เตรียมจัดส่งพรุ่งนี้', time: '10 นาทีที่แล้ว', read: false },
+      { id: 2, title: 'PK-202612345 จัดส่งสำเร็จ 🎉', desc: 'พัสดุของคุณพิชญาถูกส่งถึงมือผู้รับเรียบร้อยแล้ว', time: '2 ชม. ที่แล้ว', read: false },
+      { id: 3, title: 'TH-55443322 แจ้งเตือนสำคัญ ⚠️', desc: 'กรุณาติดต่อแอดมินเพื่อยืนยันเวลานำส่งใหม่', time: 'เมื่อวาน', read: true }
+    ];
+
+    let parcels = [];
+    let searchHistory = [];
+    let notifications = [];
+    let bannerText = DEFAULT_BANNER_TEXT;
+    let mascotWelcomeMsg = DEFAULT_MASCOT_MSG;
+    let siteTitleText = DEFAULT_SITE_TITLE;
+    let siteSubtitleText = DEFAULT_SITE_SUBTITLE;
+    let selectedCarrier = 'Princess Express';
+    let currentParcelId = 'PK-20268899';
+    let mascotHidden = false;
+    let hasShownTypingTip = false;
+    const MASCOT_PREF_KEY = 'princess_tracking_mascot_hidden_v1';
+
+    function setMascotMessage(msg) {
+      const textEl = document.getElementById('mascot-text');
+      const bubble = document.getElementById('mascot-bubble');
+      const badge = document.getElementById('mascot-badge');
+      if (!textEl || !bubble) return;
+      textEl.textContent = msg;
+      if (mascotHidden && badge) {
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      }
+    }
+
+    function toggleMascotBubble(forceState) {
+      const bubble = document.getElementById('mascot-bubble');
+      const badge = document.getElementById('mascot-badge');
+      if (!bubble) return;
+      if (typeof forceState === 'boolean') {
+        mascotHidden = !forceState;
+      } else {
+        mascotHidden = !mascotHidden;
+      }
+      try { localStorage.setItem(MASCOT_PREF_KEY, mascotHidden ? '1' : '0'); } catch (e) {}
+      if (mascotHidden) {
+        bubble.classList.add('hidden');
+        if (badge) { badge.classList.remove('hidden'); badge.classList.add('flex'); }
+      } else {
+        bubble.classList.remove('hidden');
+        if (badge) { badge.classList.add('hidden'); badge.classList.remove('flex'); }
+      }
+    }
+
+    // โหลดข้อมูลจาก LocalStorage
+    function loadData() {
+      try {
+        parcels = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_PARCELS));
+        searchHistory = JSON.parse(localStorage.getItem(HISTORY_KEY)) || ['PK-20268899', 'PK-202612345'];
+        notifications = JSON.parse(localStorage.getItem(NOTIF_KEY)) || JSON.parse(JSON.stringify(DEFAULT_NOTIFS));
+        bannerText = localStorage.getItem(BANNER_KEY) || DEFAULT_BANNER_TEXT;
+        mascotWelcomeMsg = localStorage.getItem(MASCOT_MSG_KEY) || DEFAULT_MASCOT_MSG;
+        siteTitleText = localStorage.getItem(SITE_TITLE_KEY) || DEFAULT_SITE_TITLE;
+        siteSubtitleText = localStorage.getItem(SITE_SUBTITLE_KEY) || DEFAULT_SITE_SUBTITLE;
+        mascotHidden = localStorage.getItem(MASCOT_PREF_KEY) === '1';
+      } catch (e) {
+        parcels = JSON.parse(JSON.stringify(DEFAULT_PARCELS));
+        searchHistory = ['PK-20268899'];
+        notifications = JSON.parse(JSON.stringify(DEFAULT_NOTIFS));
+        bannerText = DEFAULT_BANNER_TEXT;
+        mascotWelcomeMsg = DEFAULT_MASCOT_MSG;
+        siteTitleText = DEFAULT_SITE_TITLE;
+        siteSubtitleText = DEFAULT_SITE_SUBTITLE;
+        mascotHidden = false;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parcels));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(searchHistory));
+        localStorage.setItem(NOTIF_KEY, JSON.stringify(notifications));
+        localStorage.setItem(BANNER_KEY, bannerText);
+        localStorage.setItem(MASCOT_MSG_KEY, mascotWelcomeMsg);
+        localStorage.setItem(SITE_TITLE_KEY, siteTitleText);
+        localStorage.setItem(SITE_SUBTITLE_KEY, siteSubtitleText);
+      } catch (e) {}
+    }
+
+    function renderSiteBrand() {
+      const titleEl = document.getElementById('site-title-text');
+      const subtitleEl = document.getElementById('site-subtitle-text');
+      if (titleEl) titleEl.textContent = siteTitleText;
+      if (subtitleEl) subtitleEl.textContent = siteSubtitleText;
+      const titleInput = document.getElementById('admin-site-title-input');
+      const subtitleInput = document.getElementById('admin-site-subtitle-input');
+      if (titleInput) titleInput.value = siteTitleText;
+      if (subtitleInput) subtitleInput.value = siteSubtitleText;
+    }
+
+    function handleSaveSiteBrand(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('admin-site-title-input');
+      const subtitleInput = document.getElementById('admin-site-subtitle-input');
+      const t = (titleInput.value || '').trim();
+      const s = (subtitleInput.value || '').trim();
+      if (!t) return;
+      siteTitleText = t;
+      siteSubtitleText = s || DEFAULT_SITE_SUBTITLE;
+      saveData();
+      renderSiteBrand();
+      showToast('อัปเดตชื่อเว็บเรียบร้อยแล้วค่ะ 👑✨');
+      setMascotMessage('เปลี่ยนชื่อเว็บเป็น "' + siteTitleText + '" เรียบร้อยแล้วค่ะ 👑✨');
+    }
+
+    function renderBanner() {
+      document.querySelectorAll('.marquee-banner-text').forEach(el => {
+        el.textContent = bannerText;
+      });
+      const input = document.getElementById('admin-banner-input');
+      if (input) input.value = bannerText;
+      const mascotInput = document.getElementById('admin-mascot-input');
+      if (mascotInput) mascotInput.value = mascotWelcomeMsg;
+    }
+
+    function handleSaveMascotMsg(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-mascot-input');
+      const val = (input.value || '').trim();
+      if (!val) return;
+      mascotWelcomeMsg = val;
+      saveData();
+      setMascotMessage(mascotWelcomeMsg);
+      toggleMascotBubble(true);
+      showToast('อัปเดตข้อความมาสคอตเรียบร้อยแล้วค่ะ 🧚‍♀️✨');
+    }
+
+    function handleSaveBanner(e) {
+      e.preventDefault();
+      const input = document.getElementById('admin-banner-input');
+      const val = (input.value || '').trim();
+      if (!val) return;
+      bannerText = val;
+      saveData();
+      renderBanner();
+      showToast('อัปเดตข้อความวิ่งด้านบนเรียบร้อยแล้วค่ะ 📢✨');
+      setMascotMessage('บันทึกข้อความวิ่งด้านบนเรียบร้อยแล้วค่ะ ✨');
+    }
+
+    // =========================================================
+    // 2. NAVIGATION & UI HELPERS
+    // =========================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      // อัปเดตสไตล์ปุ่ม Desktop
+      document.querySelectorAll('.nav-desktop-btn').forEach(btn => {
+        if (btn.dataset.nav === tabName) {
+          btn.className = 'nav-desktop-btn px-3 lg:px-4 py-1.5 rounded-full text-xs lg:text-sm font-semibold bg-gradient-to-r from-pink-100 to-purple-100 text-[#5E3B76] shadow-sm border border-white whitespace-nowrap transition relative';
+        } else {
+          btn.className = 'nav-desktop-btn px-3 lg:px-4 py-1.5 rounded-full text-xs lg:text-sm font-medium text-[#7B5A94] hover:bg-pink-50/70 hover:text-[#4A2E61] whitespace-nowrap transition relative';
+        }
+      });
+
+      // อัปเดตสไตล์ปุ่ม Mobile
+      document.querySelectorAll('.nav-mobile-btn').forEach(btn => {
+        if (btn.dataset.nav === tabName) {
+          btn.classList.add('text-[#B84C88]', 'bg-pink-50/80');
+          btn.classList.remove('text-[#7B5A94]');
+        } else {
+          btn.classList.remove('text-[#B84C88]', 'bg-pink-50/80');
+          btn.classList.add('text-[#7B5A94]');
+        }
+      });
+      if (tabName === 'all') renderAllParcels();
+      if (tabName === 'history') renderHistory();
+      if (tabName === 'notifications') renderNotifications();
+      if (tabName === 'admin') {
+        renderSiteBrand();
+        renderBanner();
+        renderAdminStats();
+        renderAdminTable();
+      }
+      const tabMsgs = {
+        home: mascotWelcomeMsg,
+        all: 'หน้านี้รวมเลขพัสดุของทุกคน กดคัดลอกหรือเช็คในเว็บได้ทันทีเลยค่ะ 📋',
+        history: 'ดูรายการพัสดุที่คุณเคยค้นหาได้จากตรงนี้เลยค่ะ 🕰️',
+        notifications: 'เช็คอัปเดตสถานะสำคัญของพัสดุได้ที่หน้านี้นะคะ 🔔',
+        admin: 'ยินดีต้อนรับค่ะแอดมิน! จัดการข้อความวิ่งและอัปเดตพัสดุได้เลยนะคะ 👑'
+      };
+      if (tabMsgs[tabName]) setMascotMessage(tabMsgs[tabName]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function selectCarrier(carrier) {
+      selectedCarrier = carrier;
+      document.querySelectorAll('#carrier-chips button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.carrier === carrier);
+      });
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+    }
+
+    // =========================================================
+    // 3. CUSTOMER TRACKING LOGIC
+    // =========================================================
+    function renderParcel(p) {
+      if (!p) return;
+      currentParcelId = p.id;
+      document.getElementById('res-id').textContent = p.id;
+      document.getElementById('res-carrier-badge').textContent = p.carrier;
+      document.getElementById('res-recipient').textContent = p.recipient;
+      document.getElementById('res-eta').textContent = p.eta;
+      document.getElementById('map-origin-label').textContent = p.origin || 'ต้นทาง';
+      document.getElementById('map-dest-label').textContent = p.destination || 'ปลายทาง';
+
+      const mapStatusEl = document.getElementById('modal-map-status');
+      if (mapStatusEl) {
+        mapStatusEl.textContent = p.timeline && p.timeline[0] ? p.timeline[0].text : 'กำลังดำเนินการ';
+      }
+
+      // วาด Stepper 4 ขั้นตอน (ดีไซน์กะทัดรัด ละมุน + ไอคอนน่ารัก)
+      const steps = [
+        { num: 1, label: 'เตรียมส่ง', icon: '🎁', sub: 'แพ็กของแล้ว' },
+        { num: 2, label: 'คลังสินค้า', icon: '🏰', sub: 'คัดแยกพัสดุ' },
+        { num: 3, label: 'ระหว่างทาง', icon: '🦄', sub: 'กำลังนำส่ง' },
+        { num: 4, label: 'สำเร็จ!', icon: '💖', sub: 'ถึงมือแล้ว' }
+      ];
+      const stepper = document.getElementById('res-stepper');
+      const isIssue = p.statusStep === 'issue';
+      const progressPercent = isIssue ? 66 : ((Number(p.statusStep) - 1) / 3) * 100;
+
+      stepper.innerHTML = `
+        <div class="relative flex items-start justify-between">
+          <!-- เส้นเชื่อมพื้นหลังแบบละมุน -->
+          <div class="absolute top-[1.9rem] sm:top-[2.15rem] left-[12%] right-[12%] h-1 rounded-full bg-purple-100/90 overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-700 ease-out ${isIssue ? 'bg-gradient-to-r from-pink-200 via-rose-300 to-rose-400' : 'bg-gradient-to-r from-pink-200 via-purple-300 to-pink-300'}"
+              style="width: ${Math.max(0, Math.min(100, progressPercent))}%"
+            ></div>
+          </div>
+
+          ${steps.map(s => {
+            const isDone = !isIssue && p.statusStep > s.num;
+            const isCurrent = !isIssue && p.statusStep === s.num;
+            const isCurrentIssue = isIssue && s.num === 3;
+
+            let circleCls = 'bg-white/95 border-purple-200/70 text-purple-300 scale-95';
+            if (isDone) circleCls = 'bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200 text-[#5E3B76] shadow-sm';
+            if (isCurrent) circleCls = 'bg-gradient-to-br from-pink-100 via-white to-purple-100 border-pink-300 text-[#4A2E61] step-active-glow scale-105';
+            if (isCurrentIssue) circleCls = 'bg-rose-50 border-rose-300 text-rose-700 scale-105';
+
+            return `
+              <div class="relative z-10 flex flex-col items-center w-1/4 text-center group">
+                <!-- ของตกแต่งเหนือสเต็ปปัจจุบัน -->
+                <div class="h-3.5 flex items-center justify-center mb-0.5">
+                  ${isCurrent ? '<span class="text-[10px] animate-float">👑</span>' : (isCurrentIssue ? '<span class="text-[10px] animate-pulse">⚠️</span>' : '')}
+                </div>
+
+                <!-- วงกลม/กล่องไอคอนขนาดเล็กลงกะทัดรัด -->
+                <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border-2 flex items-center justify-center text-base sm:text-lg transition-all duration-300 shadow-sm ${circleCls} group-hover:-translate-y-0.5">
+                  <span class="${isCurrent ? 'animate-float' : ''}">${isCurrentIssue ? '⚠️' : s.icon}</span>
+                  ${isDone ? '<span class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-purple-400 text-white text-[8px] flex items-center justify-center border-[1.5px] border-white shadow-sm">✓</span>' : ''}
+                </div>
+
+                <!-- ชื่อขั้นตอน -->
+                <span class="text-[10px] sm:text-[11px] mt-1.5 font-semibold leading-tight ${isCurrent ? 'text-[#B84C88]' : (isCurrentIssue ? 'text-rose-600' : (isDone ? 'text-[#5E3B76]' : 'text-[#9E7EB5]'))}">
+                  ${isCurrentIssue ? 'ติดปัญหา' : s.label}
+                </span>
+
+                <!-- คำอธิบายเล็กๆ ใต้ชื่อ -->
+                <span class="text-[9px] mt-0.5 px-1.5 py-0.5 rounded-full ${isCurrent ? 'bg-pink-100/80 text-[#B84C88] font-medium' : 'text-[#9E7EB5]/80'}">
+                  ${isCurrentIssue ? 'รอตรวจสอบ' : s.sub}
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      // วาด Timeline
+      const timeline = document.getElementById('res-timeline');
+      const timelineIcons = ['✨', '🚚', '📦', '🎀'];
+      const timelineBgCls = [
+        'bg-gradient-to-r from-pink-50/95 via-white to-purple-50/95 border-pink-200/80 shadow-sm',
+        'bg-gradient-to-r from-sky-50/80 via-white to-purple-50/70 border-sky-200/60',
+        'bg-gradient-to-r from-amber-50/75 via-white to-pink-50/70 border-amber-200/60',
+        'bg-gradient-to-r from-purple-50/75 via-white to-pink-50/70 border-purple-200/60'
+      ];
+      timeline.innerHTML = (p.timeline || []).map((item, idx) => {
+        const isFirst = idx === 0;
+        const isLast = idx === p.timeline.length - 1;
+        const icon = timelineIcons[idx] || '💜';
+        const rowCls = timelineBgCls[idx] || 'bg-white/85 border-purple-100/80';
+        return `
+        <div class="flex items-stretch gap-3 relative group">
+          <div class="flex flex-col items-center shrink-0 pt-2">
+            <div class="relative w-8 h-8 rounded-full flex items-center justify-center text-xs sm:text-sm border-2 transition-transform duration-300 group-hover:scale-110 ${
+              isFirst
+                ? 'bg-gradient-to-br from-pink-200 via-white to-purple-200 border-pink-300 shadow-[0_0_0_4px_rgba(249,168,212,0.3)] animate-float'
+                : 'bg-white/95 border-purple-200/90 shadow-sm'
+            }">
+              <span>${icon}</span>
+            </div>
+            ${!isLast ? '<div class="w-0.5 flex-1 min-h-[18px] my-1 rounded-full bg-gradient-to-b from-pink-300 via-purple-200 to-sky-200"></div>' : ''}
+          </div>
+          <div class="flex-1 rounded-2xl border px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md ${rowCls}">
+            <div class="text-xs sm:text-sm ${isFirst ? 'font-bold text-[#4A2E61]' : 'text-[#6D5084]'}">
+              <span class="inline-block px-2 py-0.5 rounded-full bg-white/95 border border-purple-200/70 text-[10px] sm:text-[11px] font-semibold text-[#8B6CA1] shadow-sm mr-1.5">${item.time}</span>
+              <span>${item.text}</span>
+            </div>
+            ${isFirst ? '<span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-pink-200/90 to-purple-200/90 border border-white text-[10px] sm:text-[11px] font-bold text-[#9B2C77] shadow-sm inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-pink-500 animate-pulse"></span>สถานะปัจจุบัน</span>' : ''}
+          </div>
+        </div>
+      `;
+      }).join('');
+
+      selectCarrier(p.carrier);
+    }
+
+    function handleSearch(e) {
+      e.preventDefault();
+      const input = document.getElementById('tracking-input').value.trim().toUpperCase();
+      if (!input) {
+        showToast('กรุณากรอกเลขพัสดุก่อนนะคะ ✨');
+        setMascotMessage('อุ๊ย! ยังไม่ได้กรอกเลขพัสดุเลย ลองกรอกก่อนนะคะ 🌸');
+        return;
+      }
+      const found = parcels.find(p => p.id.toUpperCase() === input);
+      if (found) {
+        renderParcel(found);
+        searchHistory = [found.id, ...searchHistory.filter(x => x !== found.id)].slice(0, 10);
+        saveData();
+        showToast('พบข้อมูลพัสดุ ' + found.id + ' แล้วค่ะ 💖');
+        setMascotMessage('เจอแล้วค่ะ! แสดงสถานะล่าสุดของ ' + found.id + ' ให้แล้วนะคะ 💖');
+      } else {
+        showToast('ไม่พบเลขพัสดุ ' + input + ' ในระบบจำลองค่ะ');
+        setMascotMessage('ยังไม่พบเลขนี้ในระบบจำลอง ลองกดปุ่มเช็คด่วนด้านล่างได้นะคะ ✨');
+      }
+    }
+
+    function quickTrack(code) {
+      const found = parcels.find(p => p.id === code);
+      if (!found) return;
+      document.getElementById('tracking-input').value = found.id;
+      renderParcel(found);
+      searchHistory = [found.id, ...searchHistory.filter(x => x !== found.id)].slice(0, 10);
+      saveData();
+      switchTab('home');
+      showToast('แสดงสถานะของ ' + found.id + ' แล้วค่ะ ✨');
+      setMascotMessage('เช็คเลข ' + found.id + ' ให้เรียบร้อยแล้วค่ะ 💖');
+    }
+
+    function copyTrackingId() {
+      copyAnyTracking(currentParcelId);
+    }
+
+    function pasteFromClipboard() {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText()
+          .then(text => {
+            if (text && text.trim()) {
+              document.getElementById('tracking-input').value = text.trim();
+              showToast('วางเลขพัสดุเรียบร้อยค่ะ 📋');
+            } else {
+              document.getElementById('tracking-input').value = 'PK-20268899';
+              showToast('วางเลขตัวอย่าง PK-20268899 แล้วค่ะ');
+            }
+          })
+          .catch(() => {
+            document.getElementById('tracking-input').value = 'PK-20268899';
+            showToast('วางเลขตัวอย่าง PK-20268899 แล้วค่ะ');
+          });
+      } else {
+        document.getElementById('tracking-input').value = 'PK-20268899';
+        showToast('วางเลขตัวอย่าง PK-20268899 แล้วค่ะ');
+      }
+    }
+
+    function simulateScan(code) {
+      closeModal('modal-scanner');
+      quickTrack(code);
+      setMascotMessage('สแกนเจอเลข ' + code + ' แล้วค่ะ! 📷✨');
+    }
+
+    function handleChatSend(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const box = document.getElementById('chat-messages');
+      box.innerHTML += `
+        <div class="flex justify-end">
+          <div class="bg-pink-100 text-[#4A2E61] rounded-2xl rounded-tr-sm px-3.5 py-2 max-w-[85%]">${msg}</div>
+        </div>
+      `;
+      input.value = '';
+      box.scrollTop = box.scrollHeight;
+      setTimeout(() => {
+        box.innerHTML += `
+          <div class="flex justify-start">
+            <div class="bg-purple-100 text-[#4A2E61] rounded-2xl rounded-tl-sm px-3.5 py-2 max-w-[85%]">
+              รับทราบเรื่อง "${msg}" แล้วค่ะ ขณะนี้เป็นโหมด Demo หากต้องการเช็คพัสดุสามารถกดที่เมนู "เลขพัสดุทั้งหมด" ได้เลยนะคะ ✨
+            </div>
+          </div>
+        `;
+        box.scrollTop = box.scrollHeight;
+      }, 600);
+    }
+
+    // =========================================================
+    // 3.5 ALL PARCELS DIRECTORY (หน้าเลขพัสดุทั้งหมด)
+    // =========================================================
+    function copyAnyTracking(code) {
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(ta);
+      showToast('คัดลอกเลข ' + code + ' เรียบร้อยแล้วค่ะ 📋');
+      setMascotMessage('คัดลอกเลข ' + code + ' แล้ว นำไปวางเช็คที่หน้าหลักได้เลยค่ะ 📋');
+    }
+
+    function statusLabel(step) {
+      if (step === 'issue') return { text: '⚠️ ติดปัญหา', cls: 'bg-rose-100 text-rose-700 border border-rose-200' };
+      const map = {
+        1: { text: '🎁 เตรียมส่ง', cls: 'bg-purple-100 text-purple-700 border border-purple-200' },
+        2: { text: '🏰 คลังสินค้า', cls: 'bg-sky-100 text-sky-700 border border-sky-200' },
+        3: { text: '🦄 ระหว่างทาง', cls: 'bg-pink-100 text-pink-700 border border-pink-200' },
+        4: { text: '💖 ส่งสำเร็จ', cls: 'bg-emerald-100 text-emerald-700 border border-emerald-200' }
+      };
+      return map[Number(step)] || { text: 'กำลังดำเนินการ', cls: 'bg-purple-50 text-[#5E3B76] border border-purple-200' };
+    }
+
+    function renderAllParcels() {
+      const grid = document.getElementById('all-parcels-grid');
+      const countEl = document.getElementById('all-parcels-count');
+      if (countEl) countEl.textContent = parcels.length;
+      if (!grid) return;
+
+      const q = (document.getElementById('all-search')?.value || '').trim().toLowerCase();
+      const f = document.getElementById('all-carrier-filter')?.value || 'all';
+      const list = parcels.filter(p => {
+        const matchQ = p.id.toLowerCase().includes(q) || p.recipient.toLowerCase().includes(q);
+        const matchF = f === 'all' || p.carrier === f;
+        return matchQ && matchF;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-[#8B6CA1]">ไม่พบเลขพัสดุที่ค้นหาค่ะ</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map((p, idx) => {
+        const badge = statusLabel(p.statusStep);
+        const cardThemes = [
+          'bg-gradient-to-br from-pink-50/95 via-white to-purple-50/90 border-pink-200/80',
+          'bg-gradient-to-br from-emerald-50/80 via-white to-sky-50/85 border-emerald-200/70',
+          'bg-gradient-to-br from-sky-50/90 via-white to-purple-50/85 border-sky-200/75',
+          'bg-gradient-to-br from-rose-50/85 via-white to-amber-50/80 border-rose-200/75'
+        ];
+        const cardTheme = cardThemes[idx % cardThemes.length];
+        const accentColors = ['text-pink-400', 'text-emerald-400', 'text-sky-400', 'text-rose-400'];
+        const accent = accentColors[idx % accentColors.length];
+        return `
+          <div class="group relative overflow-hidden border-2 rounded-3xl p-4 shadow-[0_8px_20px_rgba(190,146,224,0.16)] flex flex-col justify-between gap-3 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_14px_26px_rgba(190,146,224,0.28)] ${cardTheme}">
+            <span class="pointer-events-none select-none absolute top-2.5 right-3 ${accent} text-xs opacity-60 group-hover:opacity-100 animate-twinkle">✦</span>
+            <div class="space-y-2 relative z-10">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 border border-white shadow-sm">
+                  <span class="text-xs">🎀</span>
+                  <span class="font-bold text-sm sm:text-base text-[#4A2E61] tracking-wide">${p.id}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm ${badge.cls}">${badge.text}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-purple-100 text-[#6D5084] font-medium">🚚 ${p.carrier}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/90 border border-pink-100 text-[#6D5084]">💌 ${p.recipient}</span>
+              </div>
+              <div class="text-[11px] text-[#7B5A94] bg-white/75 rounded-xl px-2.5 py-1.5 border border-white/90">
+                <span class="font-semibold text-[#9B4A9C]">ล่าสุด:</span> ${p.timeline[0]?.text || '-'}
+              </div>
+            </div>
+            <div class="relative z-10 flex items-center gap-2 pt-2 border-t border-white/80">
+              <button onclick="copyAnyTracking('${p.id}')" class="flex-1 py-2 px-3 rounded-full bg-white/95 hover:bg-pink-50 border border-purple-200/80 hover:border-pink-300 text-xs font-semibold text-[#5E3B76] shadow-sm transition hover:-translate-y-0.5 active:scale-95">
+                📋 คัดลอกเลข
+              </button>
+              <button onclick="quickTrack('${p.id}')" class="flex-1 py-2 px-3 rounded-full ribbon-btn-fancy text-xs font-bold text-[#5E2E7A] transition active:scale-95">
+                เช็คในเว็บเลย ✨
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 4. HISTORY & NOTIFICATIONS & ADMIN RENDERERS
+    // =========================================================
+    function renderHistory() {
+      const box = document.getElementById('history-list');
+      if (!box) return;
+      if (!searchHistory || searchHistory.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-sm text-[#8B6CA1]">ยังไม่มีประวัติการค้นหาค่ะ</div>`;
+        return;
+      }
+      box.innerHTML = searchHistory.map(code => {
+        const p = parcels.find(x => x.id === code);
+        const badge = p ? statusLabel(p.statusStep) : { text: 'ไม่พบข้อมูล', cls: 'bg-gray-100 text-gray-600' };
+        return `
+          <div class="bg-white/90 border border-purple-100 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+            <div>
+              <div class="font-bold text-sm text-[#4A2E61]">${code}</div>
+              <div class="text-xs text-[#7B5A94]">${p ? p.carrier + ' • ' + p.recipient : 'รายการเก่า'}</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badge.cls}">${badge.text}</span>
+              ${p ? `<button onclick="quickTrack('${p.id}')" class="px-3 py-1.5 rounded-full ribbon-btn text-xs font-bold text-[#4A2E61]">ดูสถานะ</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearSearchHistory() {
+      searchHistory = [];
+      saveData();
+      renderHistory();
+      showToast('ล้างประวัติการค้นหาแล้วค่ะ');
+    }
+
+    function updateNotifDots() {
+      const hasUnread = notifications.some(n => !n.read);
+      ['notif-dot-desktop', 'notif-dot-mobile'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !hasUnread);
+      });
+    }
+
+    function renderNotifications() {
+      const box = document.getElementById('notifications-list');
+      if (!box) return;
+      if (!notifications || notifications.length === 0) {
+        box.innerHTML = `<div class="text-center py-8 text-sm text-[#8B6CA1]">ไม่มีการแจ้งเตือนใหม่ค่ะ</div>`;
+        return;
+      }
+      box.innerHTML = notifications.map(n => `
+        <div class="rounded-2xl border p-3.5 flex items-start justify-between gap-3 ${n.read ? 'bg-white/75 border-purple-100' : 'bg-pink-50/80 border-pink-200 shadow-sm'}">
+          <div>
+            <div class="font-bold text-sm text-[#4A2E61]">${n.title}</div>
+            <div class="text-xs text-[#6D5084] mt-0.5">${n.desc}</div>
+          </div>
+          <span class="text-[11px] text-[#8B6CA1] shrink-0">${n.time}</span>
+        </div>
+      `).join('');
+      updateNotifDots();
+    }
+
+    function markAllNotifRead() {
+      notifications = notifications.map(n => ({ ...n, read: true }));
+      saveData();
+      renderNotifications();
+      showToast('อ่านการแจ้งเตือนทั้งหมดแล้วค่ะ ✨');
+    }
+
+    function renderAdminStats() {
+      const total = parcels.length;
+      const shipping = parcels.filter(p => p.statusStep === 1 || p.statusStep === 2 || p.statusStep === 3).length;
+      const delivered = parcels.filter(p => p.statusStep === 4).length;
+      const issue = parcels.filter(p => p.statusStep === 'issue').length;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('stat-total', total);
+      setTxt('stat-shipping', shipping);
+      setTxt('stat-delivered', delivered);
+      setTxt('stat-issue', issue);
+    }
+
+    function renderAdminTable() {
+      const box = document.getElementById('admin-parcel-list');
+      if (!box) return;
+      const q = (document.getElementById('admin-search')?.value || '').toLowerCase();
+      const f = document.getElementById('admin-filter')?.value || 'all';
+      const list = parcels.filter(p => {
+        const matchQ = p.id.toLowerCase().includes(q) || p.recipient.toLowerCase().includes(q);
+        const matchF = f === 'all' || String(p.statusStep) === f;
+        return matchQ && matchF;
+      });
+      if (list.length === 0) {
+        box.innerHTML = `<div class="text-center py-6 text-sm text-[#8B6CA1]">ไม่พบรายการพัสดุที่ค้นหาค่ะ</div>`;
+        return;
+      }
+      box.innerHTML = list.map(p => {
+        const badge = statusLabel(p.statusStep);
+        return `
+          <div class="bg-white/90 border border-purple-100 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <strong class="text-sm text-[#4A2E61]">${p.id}</strong>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.cls}">${badge.text}</span>
+                <span class="text-xs text-[#7B5A94]">${p.carrier}</span>
+              </div>
+              <div class="text-xs text-[#6D5084]">ผู้รับ: ${p.recipient}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="updateParcelStatus('${p.id}', this.value)" class="px-2.5 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-[#4A2E61] outline-none">
+                <option value="1" ${p.statusStep === 1 ? 'selected' : ''}>1 - เตรียมส่ง</option>
+                <option value="2" ${p.statusStep === 2 ? 'selected' : ''}>2 - คลังสินค้า</option>
+                <option value="3" ${p.statusStep === 3 ? 'selected' : ''}>3 - ระหว่างทาง</option>
+                <option value="4" ${p.statusStep === 4 ? 'selected' : ''}>4 - สำเร็จ!</option>
+                <option value="issue" ${p.statusStep === 'issue' ? 'selected' : ''}>ติดปัญหา</option>
+              </select>
+              <button onclick="deleteParcel('${p.id}')" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-medium text-rose-600">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleAddParcel(e) {
+      e.preventDefault();
+      const id = document.getElementById('admin-new-id').value.trim().toUpperCase();
+      if (parcels.some(p => p.id === id)) {
+        showToast('มีเลขพัสดุ ' + id + ' อยู่แล้วค่ะ');
+        return;
+      }
+      const carrier = document.getElementById('admin-new-carrier').value;
+      const recipient = document.getElementById('admin-new-recipient').value.trim();
+      const statusRaw = document.getElementById('admin-new-status').value;
+      const statusStep = statusRaw === 'issue' ? 'issue' : Number(statusRaw);
+      const location = document.getElementById('admin-new-location').value.trim();
+      const now = new Date();
+      const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0') + ' น.';
+
+      parcels.unshift({
+        id,
+        carrier,
+        recipient,
+        origin: 'คลังสินค้าหลัก',
+        destination: recipient,
+        eta: statusStep === 4 ? 'ส่งถึงแล้ว' : 'เร็วๆ นี้',
+        statusStep,
+        timeline: [{ time: timeStr, text: location, current: true }]
+      });
+      saveData();
+      e.target.reset();
+      renderAdminStats();
+      renderAdminTable();
+      showToast('เพิ่มพัสดุ ' + id + ' สำเร็จแล้วค่ะ ✨');
+    }
+
+    function updateParcelStatus(id, newVal) {
+      const p = parcels.find(x => x.id === id);
+      if (!p) return;
+      p.statusStep = newVal === 'issue' ? 'issue' : Number(newVal);
+      const now = new Date();
+      const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0') + ' น.';
+      const lbl = statusLabel(p.statusStep).text;
+      p.timeline.unshift({ time: timeStr, text: 'แอดมินอัปเดตสถานะเป็น: ' + lbl, current: true });
+      saveData();
+      renderAdminStats();
+      renderAdminTable();
+      if (currentParcelId === id) renderParcel(p);
+      showToast('อัปเดตสถานะ ' + id + ' เป็น "' + lbl + '" แล้ว');
+    }
+
+    function deleteParcel(id) {
+      parcels = parcels.filter(p => p.id !== id);
+      saveData();
+      renderAdminStats();
+      renderAdminTable();
+      showToast('ลบรายการ ' + id + ' เรียบร้อย');
+    }
+
+    function resetDemoData() {
+      parcels = JSON.parse(JSON.stringify(DEFAULT_PARCELS));
+      searchHistory = ['PK-20268899', 'PK-202612345'];
+      notifications = JSON.parse(JSON.stringify(DEFAULT_NOTIFS));
+      bannerText = DEFAULT_BANNER_TEXT;
+      mascotWelcomeMsg = DEFAULT_MASCOT_MSG;
+      siteTitleText = DEFAULT_SITE_TITLE;
+      siteSubtitleText = DEFAULT_SITE_SUBTITLE;
+      saveData();
+      renderSiteBrand();
+      renderBanner();
+      setMascotMessage(mascotWelcomeMsg);
+      renderAdminStats();
+      renderAdminTable();
+      renderParcel(parcels[0]);
+      showToast('รีเซ็ตข้อมูลจำลองกลับเป็นค่าเริ่มต้นแล้วค่ะ ↺');
+    }
+
+    // เริ่มต้นแอปพลิเคชัน
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      renderSiteBrand();
+      renderBanner();
+      renderParcel(parcels[0]);
+      updateNotifDots();
+      switchTab('home');
+      toggleMascotBubble(!mascotHidden);
+
+      const trackingInput = document.getElementById('tracking-input');
+      if (trackingInput) {
+        trackingInput.addEventListener('input', () => {
+          if (!hasShownTypingTip && trackingInput.value.trim().length > 0) {
+            hasShownTypingTip = true;
+            setMascotMessage('พิมพ์เลขพัสดุให้ครบ แล้วกดปุ่มเช็คสถานะพัสดุได้เลยค่ะ 💌');
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
